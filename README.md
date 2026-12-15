@@ -67,7 +67,7 @@ through Proton with [umu-launcher](https://github.com/Open-Wine-Components/umu-l
   loading before their masters, the 254-plugin limit, SKSE plugins without SKSE or with
   the wrong SKSE build, a missing Address Library for your game version, and requirements
   listed on Nexus Mods that are not installed or disabled. Under Proton it also
-  catches mods that need a real Windows DLL: Community Shaders needs Microsoft's
+  catches mods that need a real Windows DLL: Community Shaders, for Skyrim and for Fallout 4, needs Microsoft's
   `d3dcompiler_47.dll` (Wine's own cannot compile its shaders), and the fix runs
   `winetricks d3dcompiler_47` in the game's prefix; ENB needs Microsoft's `d3dcompiler_43` and
   `d3dcompiler_47` alike. It also warns when the chosen Proton build cannot decode the xWMA

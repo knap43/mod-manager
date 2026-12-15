@@ -52,6 +52,15 @@ def test_wine_builtin_compiler_is_reported_with_winetricks_fix(env):
     assert "only has Wine's own" in p.detail and p.fix_label == "Install with Winetricks"
 
 
+def test_fallout4_community_shaders_is_reported(env):
+    prefix_with(env, WINE_DLL)
+    add_mod(env, "FO4 Community Shaders", {"F4SE/Plugins/FO4CommunityShaders.dll": "x"})
+    mgr = Manager(env)
+    mgr.modlist.set_enabled(["FO4 Community Shaders"], True)
+    p = problem(mgr)
+    assert p is not None and p.title.startswith("Fallout 4 Community Shaders needs")
+
+
 def test_fresh_prefix_is_reported(env):
     assert "no d3dcompiler_47.dll yet" in problem(setup(env)).detail
 

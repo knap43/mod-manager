@@ -335,6 +335,13 @@ NATIVE_DLL_RULES = (
         "\"syntax error, unexpected KW_NAMESPACE\" and the effects stay off.",
     ),
     NativeDllRule(
+        "f4se/plugins/fo4communityshaders.dll", "Fallout 4 Community Shaders", "d3dcompiler_47.dll",
+        "d3dcompiler_47",
+        "Fallout 4 Community Shaders compiles its shaders with d3dcompiler_47.dll and, by its own "
+        "documentation, needs Microsoft's Windows 10 build under Proton. Proton ships Wine's own "
+        "version (built on vkd3d-shader), which cannot compile them, so the effects stay off.",
+    ),
+    NativeDllRule(
         "", "ENBSeries", "d3dcompiler_43.dll", "d3dcompiler_43",
         "ENBSeries compiles its effect files with d3dcompiler_43.dll. Proton ships Wine's own "
         "version (built on vkd3d-shader), which rejects valid ENB shaders: the main menu lists errors "
