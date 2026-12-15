@@ -48,6 +48,7 @@ def find_problems(manager: "Manager") -> list[Problem]:
     problems += _loot_problems(manager, entries)
     problems += _native_dll_problems(manager, plan)
     problems += _audio_decoder_problems(manager)
+    problems += _loose_file_problems(manager, plan)
     order = {ERROR: 0, WARNING: 1}
     return sorted(problems, key=lambda p: (order.get(p.severity, 2), p.title.lower()))
 
@@ -423,3 +424,48 @@ def _audio_decoder_problems(manager: "Manager") -> list[Problem]:
         "list afterwards.",
     )]
 
+
+
+# ------------------------------------------------------------ INI settings
+
+# Fallout 4 uses loose files instead of the same files in its archives only with these.
+LOOSE_FILE_SETTINGS = [("bInvalidateOlderFiles", "1"), ("sResourceDataDirsFinal", "")]
+
+
+def loose_files_ini_path(manager: "Manager") -> Path | None:
+    from modmanager.core import proton
+
+    inst = manager.instance
+    prefix = inst.proton.get("prefix")
+    folder = inst.game.my_games_folder(inst.game_dir)
+    if not (inst.game.loose_files_ini and prefix and folder):
+        return None
+    return proton.my_games(Path(prefix).expanduser()) / folder / inst.game.loose_files_ini
+
+
+def _loose_file_problems(manager: "Manager", plan: set[str]) -> list[Problem]:
+    from modmanager.core import ini
+
+    path = loose_files_ini_path(manager)
+    if path is None:
+        return []
+    se = manager.instance.game.script_extender
+    se_dir = se.plugins_dir.split("/")[0].lower() + "/" if se else None
+    loose = [f for f in plan if "/" in f and not (se_dir and f.startswith(se_dir))]
+    if not loose:
+        return []
+    values = ini.read_section(path, "Archive")
+    wrong = [(k, v) for k, v in LOOSE_FILE_SETTINGS if values.get(k.lower()) != v]
+    if not wrong:
+        return []
+    game = manager.instance.game.name
+    settings = "\n".join(f"{k}={v}" for k, v in LOOSE_FILE_SETTINGS)
+    return [Problem(
+        "ini:loose-files", WARNING, f"{game} ignores loose files from your mods",
+        f"{game} uses a loose file (such as a texture in Data/Textures) only when its .ba2 archives "
+        f"do not hold a file of the same name, unless [Archive] in {path.name} has:\n\n{settings}\n\n"
+        f"Your mods deploy {_plural(len(loose), 'loose file')}, so retextures and similar mods may "
+        f"not show. The fix writes these settings to {path}.",
+        fix_label=f"Update {path.name}",
+        fix=lambda: ini.set_values(path, "Archive", LOOSE_FILE_SETTINGS),
+    )]

@@ -73,7 +73,9 @@ through Proton with [umu-launcher](https://github.com/Open-Wine-Components/umu-l
   `winetricks d3dcompiler_47` in the game's prefix; ENB needs Microsoft's `d3dcompiler_43` and
   `d3dcompiler_47` alike. It also warns when the chosen Proton build cannot decode the xWMA
   music and voice files of Bethesda games (UMU-Proton and Valve's Proton lack the FFmpeg
-  libraries for it outside Steam; GE-Proton bundles them). Problems can be ignored
+  libraries for it outside Steam; GE-Proton bundles them). For Fallout 4 it checks that `Fallout4Custom.ini` lets loose files override
+  the game's archives (`bInvalidateOlderFiles=1`, empty `sResourceDataDirsFinal`), without which
+  retextures do not show, and the fix writes those settings. Problems can be ignored
   individually. **Run** warns before starting the game with problems that crash it.
 - **Importing Mod Organizer 2 instances** (Instances › **Import MO2…**): the MO2 folder is used
   in place, so its mods, overwrite, downloads and profiles (mod order and plugin load order) carry

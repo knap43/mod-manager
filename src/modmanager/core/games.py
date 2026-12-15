@@ -86,6 +86,9 @@ class GameDef:
     nexus_domain: str | None = None
     loot_repo: str | None = None  # github.com/loot/<repo> holds the game's masterlist
     script_extender: ScriptExtender | None = None
+    # The INI (in My Games) that must allow loose files to override the game's
+    # archives: Fallout 4 ignores loose files whose names its .ba2 files also hold.
+    loose_files_ini: str | None = None
     extra_executables: tuple[tuple[str, str], ...] = field(default=())
 
     @property
@@ -200,6 +203,7 @@ GAMES: dict[str, GameDef] = {
                 "DLCUltraHighResolution.esm",
             ),
             ccc_file="Fallout4.ccc",
+            loose_files_ini="Fallout4Custom.ini",
             supports_light_plugins=True,
             data_dirs=BETHESDA_DATA_DIRS,
             data_exts=BETHESDA_DATA_EXTS,
