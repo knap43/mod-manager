@@ -171,6 +171,20 @@ def test_build_launch(tmp_path):
     assert native.argv == ["/usr/bin/true"]
 
 
+def test_wrapper_goes_before_umu_but_not_before_tools(tmp_path):
+    umu = tmp_path / "umu-run"
+    umu.write_text("#!/bin/sh\n")
+    umu.chmod(0o755)
+    cfg = {"umu_run": str(umu), "prefix": str(tmp_path / "pfx"),
+           "wrapper": "gamescope -W 3840 -H 2160 -f --"}
+    spec = proton.build_launch(cfg, "/games/fo4/f4se_loader.exe", base_env={})
+    assert spec.argv == ["gamescope", "-W", "3840", "-H", "2160", "-f", "--", str(umu),
+                         "/games/fo4/f4se_loader.exe"]
+    assert proton.build_tool(cfg, "winetricks", ["d3dcompiler_47"]).argv == [
+        str(umu), "winetricks", "d3dcompiler_47"]
+    assert proton.build_launch(cfg, "/usr/bin/true", base_env={}).argv == ["/usr/bin/true"]
+
+
 def test_switch_method_and_copy_edits(env):
     add_mod(env, "A", {"textures/a.dds": "a"})
     mgr = Manager(env)

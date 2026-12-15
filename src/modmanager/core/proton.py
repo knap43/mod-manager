@@ -209,8 +209,13 @@ def build_launch(
     use_proton: bool = True,
     extra_env: dict[str, str] | None = None,
     base_env: dict[str, str] | None = None,
+    wrap: bool = True,
 ) -> LaunchSpec:
-    """Build the command line and environment for running ``program``."""
+    """Build the command line and environment for running ``program``.
+
+    The configured wrapper (e.g. ``gamescope -W 3840 -H 2160 -f --``) goes in front of
+    umu-run when ``wrap`` is true; helpers such as winetricks are never wrapped.
+    """
     env = host_env(os.environ if base_env is None else base_env)
     env.update({k: str(v) for k, v in (proton_cfg.get("env") or {}).items()})
     if extra_env:
@@ -240,12 +245,19 @@ def build_launch(
         env.pop("PROTONPATH", None)
     if proton_cfg.get("store"):
         env["STORE"] = proton_cfg["store"]
-    return LaunchSpec([umu, program, *arg_list], env, workdir)
+    wrapper = wrapper_args(proton_cfg) if wrap else []
+    return LaunchSpec([*wrapper, umu, program, *arg_list], env, workdir)
+
+
+def wrapper_args(proton_cfg: dict) -> list[str]:
+    """The wrapper command Proton launches run inside, split into arguments."""
+    text = (proton_cfg.get("wrapper") or "").strip()
+    return shlex.split(text) if text else []
 
 
 def build_tool(proton_cfg: dict, tool: str, args: list[str] | None = None) -> LaunchSpec:
     """Run a Wine/umu helper such as ``winecfg`` or ``winetricks`` inside the prefix."""
-    spec = build_launch(proton_cfg, "placeholder.exe")
+    spec = build_launch(proton_cfg, "placeholder.exe", wrap=False)
     spec.argv = [spec.argv[0], tool, *(args or [])]
     spec.cwd = str(Path.home())
     return spec

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shlex
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -386,6 +387,12 @@ class SettingsDialog(QDialog):
         self.env = QPlainTextEdit("\n".join(f"{k}={v}" for k, v in (pcfg.get("env") or {}).items()))
         self.env.setPlaceholderText("KEY=VALUE per line, e.g.\nDXVK_HUD=fps\nPROTON_LOG=1")
         self.env.setMaximumHeight(110)
+        self.wrapper = QLineEdit(pcfg.get("wrapper", ""))
+        self.wrapper.setPlaceholderText("Optional, e.g. gamescope -W 3840 -H 2160 -f --")
+        self.wrapper.setToolTip(
+            "A command that Windows programs run inside, placed before umu-run. "
+            "Winetricks and winecfg are not wrapped."
+        )
 
         pform.addRow("umu-run", path_row(self.umu, directory=False, caption="umu-run executable"))
         pform.addRow("", self.umu_status)
@@ -396,6 +403,7 @@ class SettingsDialog(QDialog):
         pform.addRow("GAMEID", self.game_id)
         pform.addRow("STORE", self.store)
         pform.addRow("Environment", self.env)
+        pform.addRow("Wrapper", self.wrapper)
         pform.addRow("", hint(
             "Windows programs run as: WINEPREFIX=… GAMEID=… PROTONPATH=… umu-run program.exe. "
             "GAMEID selects protonfixes from the umu database; for Steam games it is umu-<appid>, "
@@ -533,6 +541,11 @@ class SettingsDialog(QDialog):
                 return
             k, v = line.split("=", 1)
             env[k.strip()] = v.strip()
+        try:
+            shlex.split(self.wrapper.text())
+        except ValueError as exc:
+            QMessageBox.warning(self, "Wrapper", f"The wrapper command cannot be parsed: {exc}")
+            return
         cfg["game_dir"] = str(game_dir)
         cfg["data_subdir"] = self.data_sub.text().strip()
         pcfg["umu_run"] = self.umu.text().strip()
@@ -541,6 +554,7 @@ class SettingsDialog(QDialog):
         pcfg["game_id"] = self.game_id.text().strip() or self.instance.game.umu_id
         pcfg["store"] = combo_value(self.store)
         pcfg["env"] = env
+        pcfg["wrapper"] = self.wrapper.text().strip()
         if self.api_key.text().strip() != nexus.load_api_key():
             nexus.save_api_key(self.api_key.text())
         self.instance.save()

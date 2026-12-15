@@ -33,7 +33,8 @@ through Proton with [umu-launcher](https://github.com/Open-Wine-Components/umu-l
   - files the game or tools create while running are moved into **Overwrite**.
 - **Proton via umu-launcher**: pick the Wine prefix (a dedicated one per instance,
   or Steam's own), the Proton build (UMU-Proton, latest GE-Proton, or any detected
-  build), `GAMEID`/`STORE` and extra environment variables. `winecfg` and
+  build), `GAMEID`/`STORE`, extra environment variables, and an optional wrapper command
+  that games run inside, such as `gamescope -W 3840 -H 2160 -f --`. `winecfg` and
   Winetricks run in the same prefix. **Run** deploys, writes `plugins.txt` into the
   prefix, starts the program and streams its output to the log. For Steam copies of a
   game it first puts Steam's client files into the prefix, as Proton does only when Steam
