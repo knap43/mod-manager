@@ -150,6 +150,13 @@ def test_guess_nexus_info():
     assert (info.name, info.nexus_id, info.version) == ("SkyUI_5_2_SE", 12604, "5.2SE")
 
 
+def test_guess_nexus_info_spaced_scheme():
+    info = guess_info(Path("Address Library - All In One 47327 1.11.240 2026-08-21T23-48Z Hbu6377Rl.zip"))
+    assert (info.name, info.nexus_id, info.version) == ("Address Library - All In One", 47327, "1.11.240")
+    info = guess_info(Path("Fallout 4 Fix 12 Pack 98765 2.0 2026-01-02T03-04Z.7z"))
+    assert (info.name, info.nexus_id, info.version) == ("Fallout 4 Fix 12 Pack", 98765, "2.0")
+
+
 def test_build_launch(tmp_path):
     umu = tmp_path / "umu-run"
     umu.write_text("#!/bin/sh\n")

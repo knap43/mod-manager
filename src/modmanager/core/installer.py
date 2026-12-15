@@ -17,6 +17,10 @@ from modmanager.core.modlist import META_FILE
 
 # Nexus download names look like "Mod Name-12604-2-1-1-1683000000".
 NEXUS_NAME = re.compile(r"^(?P<name>.+?)-(?P<id>\d+)-(?P<version>[\w]+(?:-[\w]+)*?)-(?P<stamp>\d{9,11})$")
+# Nexus's newer scheme: "Address Library 47327 1.11.240 2026-08-21T23-50Z eHN8M00Ax".
+NEXUS_NAME_SPACED = re.compile(
+    r"^(?P<name>.+?) (?P<id>\d+) (?P<version>\S+) \d{4}-\d{2}-\d{2}T\d{2}-\d{2}Z(?: \S+)?$"
+)
 IGNORED_WRAPPER_FILES = re.compile(r"(readme|changelog|license|credits).*\.(txt|md|pdf|html?)$|\.(jpe?g|png|url)$", re.I)
 
 
@@ -44,6 +48,9 @@ def guess_info(archive: Path) -> ArchiveInfo:
     m = NEXUS_NAME.match(stem)
     if m:
         return ArchiveInfo(m["name"].strip(), m["version"].replace("-", "."), int(m["id"]))
+    m = NEXUS_NAME_SPACED.match(stem)
+    if m:
+        return ArchiveInfo(m["name"].strip(), m["version"], int(m["id"]))
     return ArchiveInfo(stem.strip())
 
 
