@@ -84,6 +84,7 @@ class MainWindow(QMainWindow):
         if nxm_router is not None:
             nxm_router.link.connect(self.handle_nxm)
         self.busy = False
+        self._install_queue: list[Path] = []
         self.dirty = False
         self.settings = QSettings("modmanager", "modmanager")
         self.setWindowTitle(f"{APP_NAME} — {instance.name} ({instance.game.name})")
@@ -861,8 +862,7 @@ class MainWindow(QMainWindow):
         files, _ = QFileDialog.getOpenFileNames(
             self, "Install mod", str(self.instance.downloads_dir), f"Archives ({exts});;All files (*)"
         )
-        for f in files[:1]:
-            self.install_archive(Path(f))
+        self.install_archives([Path(f) for f in files])
 
     def install_folder_dialog(self) -> None:
         folder = QFileDialog.getExistingDirectory(self, "Install mod from folder", str(Path.home()))
@@ -901,8 +901,26 @@ class MainWindow(QMainWindow):
             self.refresh_downloads()
 
     def install_archive(self, source: Path) -> None:
-        if self.busy:
+        self.install_archives([source])
+
+    def install_archives(self, sources: list[Path]) -> None:
+        """Install archives or folders one after another, each with its own dialog."""
+        if self.busy or not sources:
             return
+        # Dialogs are modal, so a new request only arrives when no install is in progress.
+        self._install_queue = list(sources)
+        self._install_next()
+
+    def _install_next(self) -> None:
+        """Start the next queued install, if any; called whenever one ends, however it ends."""
+        if self._install_queue:
+            self._install_one(self._install_queue.pop(0))
+
+    def _install_failed(self, message: str) -> None:
+        self._task_failed(message)
+        self._install_next()
+
+    def _install_one(self, source: Path) -> None:
         installer = Installer(self.instance.mods_dir, self.instance.tmp_dir, self.instance.game)
         game = self.instance.game
 
@@ -920,7 +938,7 @@ class MainWindow(QMainWindow):
             return result
 
         self.set_busy(f"Extracting {source.name}…")
-        tasks.start(work, lambda r: self._install_confirm(installer, source, r), self._task_failed)
+        tasks.start(work, lambda r: self._install_confirm(installer, source, r), self._install_failed)
 
     def _previous_install(self, info) -> tuple[str, dict]:
         """Name and FOMOD choices of an installed copy of this mod, for reinstalls and updates."""
@@ -950,6 +968,7 @@ class MainWindow(QMainWindow):
                 ) == QMessageBox.Yes
             if not proceed:
                 installer.cleanup(staging)
+                self._install_next()
                 return
             dlg = FomodDialog(session, finfo, name, existing, self)
             code = dlg.exec()
@@ -958,11 +977,13 @@ class MainWindow(QMainWindow):
                 return
             if code != FomodDialog.MANUAL:
                 installer.cleanup(staging)
+                self._install_next()
                 return
 
         dlg = InstallDialog(staging, result["root"], result["confident"], name, self.instance.game, existing, self)
         if not dlg.exec():
             installer.cleanup(staging)
+            self._install_next()
             return
         name, data_root, mode = dlg.name.text().strip(), dlg.root, dlg.mode
 
@@ -973,7 +994,7 @@ class MainWindow(QMainWindow):
                 installer.cleanup(staging)
 
         self.set_busy(f"Installing {name}…")
-        tasks.start(work, lambda n: self._installed(n, source), self._task_failed)
+        tasks.start(work, lambda n: self._installed(n, source), self._install_failed)
 
     def _install_fomod(self, installer: Installer, source: Path, staging: Path, session, name: str,
                        mode: str, info) -> None:
@@ -991,7 +1012,7 @@ class MainWindow(QMainWindow):
                 installer.cleanup(staging)
 
         self.set_busy(f"Installing {name}…")
-        tasks.start(work, lambda n: self._installed(n, source), self._task_failed)
+        tasks.start(work, lambda n: self._installed(n, source), self._install_failed)
 
     def _installed(self, installed: str, source: Path) -> None:
         self.set_busy(None)
@@ -1012,6 +1033,7 @@ class MainWindow(QMainWindow):
             tasks.start(lambda _p: nexus_tasks.check_mod(client, mod.meta.get("nexus_game", domain), mod),
                         lambda _r: (self.mod_model.reset(), self._mods_changed_quiet()),
                         lambda msg: log.warning("Could not fetch Nexus info for %s: %s", installed, msg))
+        self._install_next()
 
     def dragEnterEvent(self, event):
         if event.mimeData().hasUrls() and not self.busy:
@@ -1022,9 +1044,9 @@ class MainWindow(QMainWindow):
         paths = [p for p in paths if p.is_dir() or archives.is_archive(p)]
         if paths:
             event.acceptProposedAction()
-            self.install_archive(paths[0])
             if len(paths) > 1:
-                log.warning("Only one mod can be installed at a time; installing %s", paths[0].name)
+                log.info("Installing %d mods one after another.", len(paths))
+            self.install_archives(paths)
 
     # ========================================================== deploy / run
 

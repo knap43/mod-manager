@@ -84,7 +84,9 @@ through Proton with [umu-launcher](https://github.com/Open-Wine-Components/umu-l
 - **Installing** from archives (zip natively; 7z/rar through 7-Zip, `bsdtar` or `unrar`)
   or folders, with automatic detection of the folder that maps onto `Data`.
   Nexus-style file names (`Name-1234-1-0-1700000000.7z`) give the mod's name,
-  version and Nexus ID. Archives can be dropped onto the window.
+  version and Nexus ID. Archives can be dropped onto the window or picked in the
+  file dialog several at a time: they install one after another, each with its
+  own dialog.
 
 ## Requirements
 
